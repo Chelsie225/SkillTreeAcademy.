@@ -11,13 +11,30 @@ class ClickableImageLabel(QLabel):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.clickable_regions = []
+        self.circular_regions = []
 
     def add_clickable_region(self, rect, callback):
         """Add a clickable rectangular region with a callback"""
         self.clickable_regions.append((rect, callback))
 
+    def add_circular_region(self, center_x, center_y, radius, callback):
+        """Add a clickable circular region with a callback"""
+        self.circular_regions.append((center_x, center_y, radius, callback))
+
     def mousePressEvent(self, event):
         pos = event.pos()
+
+        # Check circular regions first
+        for center_x, center_y, radius, callback in self.circular_regions:
+            # Calculate distance from center
+            dx = pos.x() - center_x
+            dy = pos.y() - center_y
+            distance = (dx * dx + dy * dy) ** 0.5
+            if distance <= radius:
+                callback()
+                return
+
+        # Then check rectangular regions
         for rect, callback in self.clickable_regions:
             if rect.contains(pos):
                 callback()
@@ -82,17 +99,21 @@ class SpaceViewPage(QWidget):
             self.space_image.setScaledContents(True)
 
         # Add clickable regions for celestial objects
-        # Adjust these coordinates based on your actual image
-        # Format: QRect(x, y, width, height)
-        sun_rect = QRect(50, 150, 120, 120)  # Example coordinates for Sun
-        mercury_rect = QRect(200, 200, 60, 60)  # Example for Mercury
-        venus_rect = QRect(300, 180, 80, 80)  # Example for Venus
-        earth_rect = QRect(420, 190, 85, 85)  # Example for Earth
+        # Using circular regions for more accurate planet clicking
+        # Format: (center_x, center_y, radius, callback)
 
-        self.space_image.add_clickable_region(sun_rect, self.on_sun_clicked)
-        self.space_image.add_clickable_region(mercury_rect, self.on_mercury_clicked)
-        self.space_image.add_clickable_region(venus_rect, self.on_venus_clicked)
-        self.space_image.add_clickable_region(earth_rect, self.on_earth_clicked)
+        # Sun - circular region covering the entire sun body (without flames)
+        # Center approximately at x=225, y=325, radius=175 pixels
+        self.space_image.add_circular_region(225, 325, 175, self.on_sun_clicked)
+
+        # Mercury - small circular region
+        self.space_image.add_circular_region(625, 415, 65, self.on_mercury_clicked)
+
+        # Venus - medium circular region
+        self.space_image.add_circular_region(870, 390, 80, self.on_venus_clicked)
+
+        # Earth - medium circular region
+        self.space_image.add_circular_region(1120, 400, 90, self.on_earth_clicked)
 
         layout.addWidget(self.space_image)
         self.setLayout(layout)
