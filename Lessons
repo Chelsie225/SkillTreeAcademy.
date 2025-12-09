@@ -1,0 +1,399 @@
+import sys
+from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
+                             QHBoxLayout, QPushButton, QLabel, QStackedWidget)
+from PyQt6.QtCore import Qt, QRect
+from PyQt6.QtGui import QPixmap, QPainter
+
+
+class ClickableImageLabel(QLabel):
+    """Custom QLabel that can have clickable regions"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.clickable_regions = []
+
+    def add_clickable_region(self, rect, callback):
+        """Add a clickable rectangular region with a callback"""
+        self.clickable_regions.append((rect, callback))
+
+    def mousePressEvent(self, event):
+        pos = event.pos()
+        for rect, callback in self.clickable_regions:
+            if rect.contains(pos):
+                callback()
+                break
+
+
+class OpacityImageLabel(QLabel):
+    """QLabel that displays an image with adjustable opacity"""
+
+    def __init__(self, image_path, opacity=1.0, parent=None):
+        super().__init__(parent)
+        self.original_pixmap = QPixmap(image_path)
+        self.opacity = opacity
+        self.update_pixmap()
+
+    def set_opacity(self, opacity):
+        """Set the opacity (0.0 to 1.0)"""
+        self.opacity = opacity
+        self.update_pixmap()
+
+    def update_pixmap(self):
+        """Update the displayed pixmap with current opacity"""
+        if self.original_pixmap.isNull():
+            return
+
+        # Create a new pixmap with alpha channel
+        result = QPixmap(self.original_pixmap.size())
+        result.fill(Qt.GlobalColor.transparent)
+
+        # Paint the original pixmap with opacity
+        painter = QPainter(result)
+        painter.setOpacity(self.opacity)
+        painter.drawPixmap(0, 0, self.original_pixmap)
+        painter.end()
+
+        self.setPixmap(result)
+
+
+class SpaceViewPage(QWidget):
+    """Main page showing space with planets"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.parent_window = parent
+        self.init_ui()
+
+    def init_ui(self):
+        layout = QVBoxLayout()
+        layout.setContentsMargins(0, 0, 0, 0)
+
+        # Create clickable image label
+        self.space_image = ClickableImageLabel()
+        pixmap = QPixmap("space.png")
+
+        if pixmap.isNull():
+            # Fallback if image not found
+            self.space_image.setText("Place 'space.png' in the project directory")
+            self.space_image.setStyleSheet("background-color: black; color: white; font-size: 20px;")
+            self.space_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        else:
+            self.space_image.setPixmap(pixmap)
+            self.space_image.setScaledContents(True)
+
+        # Add clickable regions for celestial objects
+        # Adjust these coordinates based on your actual image
+        # Format: QRect(x, y, width, height)
+        sun_rect = QRect(50, 150, 120, 120)  # Example coordinates for Sun
+        mercury_rect = QRect(200, 200, 60, 60)  # Example for Mercury
+        venus_rect = QRect(300, 180, 80, 80)  # Example for Venus
+        earth_rect = QRect(420, 190, 85, 85)  # Example for Earth
+
+        self.space_image.add_clickable_region(sun_rect, self.on_sun_clicked)
+        self.space_image.add_clickable_region(mercury_rect, self.on_mercury_clicked)
+        self.space_image.add_clickable_region(venus_rect, self.on_venus_clicked)
+        self.space_image.add_clickable_region(earth_rect, self.on_earth_clicked)
+
+        layout.addWidget(self.space_image)
+        self.setLayout(layout)
+
+    def on_sun_clicked(self):
+        if self.parent_window:
+            self.parent_window.show_sun_lesson()
+
+    def on_mercury_clicked(self):
+        print("Mercury clicked - functionality not implemented yet")
+
+    def on_venus_clicked(self):
+        print("Venus clicked - functionality not implemented yet")
+
+    def on_earth_clicked(self):
+        print("Earth clicked - functionality not implemented yet")
+
+
+class SunLessonPage(QWidget):
+    """Lesson page for the Sun"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.parent_window = parent
+        self.current_lesson = 1
+        self.init_ui()
+
+    def init_ui(self):
+        main_layout = QHBoxLayout()
+
+        # Left side - Sun image with opacity
+        self.sun_image = OpacityImageLabel("sun.png", opacity=0.3)
+        self.sun_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.sun_image.setMinimumWidth(300)
+
+        # Right side - Lesson content
+        right_layout = QVBoxLayout()
+        right_layout.setSpacing(20)
+
+        # Lesson title
+        self.lesson_title = QLabel("Lesson 1: Sun Basics")
+        self.lesson_title.setStyleSheet("font-size: 24px; font-weight: bold; color: #FDB813;")
+
+        # Lesson content
+        self.lesson_content = QLabel()
+        self.lesson_content.setWordWrap(True)
+        self.lesson_content.setStyleSheet("font-size: 16px; line-height: 1.6;")
+
+        # Button layout
+        button_layout = QHBoxLayout()
+
+        self.btn_home = QPushButton("Home")
+        self.btn_home.setMinimumSize(120, 40)
+        self.btn_home.setStyleSheet("""
+            QPushButton {
+                background-color: #4CAF50;
+                color: white;
+                font-size: 16px;
+                border-radius: 5px;
+            }
+            QPushButton:hover {
+                background-color: #45a049;
+            }
+        """)
+        self.btn_home.clicked.connect(self.on_home_clicked)
+
+        self.btn_action = QPushButton("Next")
+        self.btn_action.setMinimumSize(120, 40)
+        self.btn_action.setStyleSheet("""
+            QPushButton {
+                background-color: #2196F3;
+                color: white;
+                font-size: 16px;
+                border-radius: 5px;
+            }
+            QPushButton:hover {
+                background-color: #0b7dda;
+            }
+        """)
+        self.btn_action.clicked.connect(self.on_action_clicked)
+
+        button_layout.addWidget(self.btn_home)
+        button_layout.addStretch()
+        button_layout.addWidget(self.btn_action)
+
+        # Add widgets to right layout
+        right_layout.addWidget(self.lesson_title)
+        right_layout.addWidget(self.lesson_content)
+        right_layout.addStretch()
+        right_layout.addLayout(button_layout)
+
+        # Add both sides to main layout
+        main_layout.addWidget(self.sun_image, 1)
+        main_layout.addLayout(right_layout, 2)
+
+        self.setLayout(main_layout)
+        self.setStyleSheet("background-color: #1a1a2e; color: white;")
+
+        # Now update lesson content after all widgets are created
+        self.update_lesson_content()
+
+    def update_lesson_content(self):
+        """Update lesson content based on current lesson"""
+        if self.current_lesson == 1:
+            self.lesson_title.setText("Lesson 1: Sun Basics")
+            content = """
+            <p><b>• Temperature:</b> The Sun's core reaches 15 million°C (27 million°F)</p>
+            <p><b>• Size:</b> 1.4 million km in diameter (109 times Earth's diameter)</p>
+            <p><b>• Composition:</b> 73% hydrogen, 25% helium, 2% other elements</p>
+            <p><b>• Age:</b> Approximately 4.6 billion years old</p>
+            <p><b>• Type:</b> G-type main-sequence star (Yellow Dwarf)</p>
+            """
+            self.lesson_content.setText(content)
+            self.btn_home.setText("Home")
+            self.btn_action.setText("Next")
+            self.sun_image.set_opacity(0.3)
+
+        elif self.current_lesson == 2:
+            self.lesson_title.setText("Lesson 2: Sun's Power")
+            content = """
+            <p><b>• Energy Source:</b> Nuclear fusion in the core converts hydrogen to helium</p>
+            <p><b>• Light Travel Time:</b> Takes 8 minutes and 20 seconds to reach Earth</p>
+            <p><b>• Solar Wind:</b> Constantly releases streams of charged particles</p>
+            <p><b>• Lifespan:</b> Will shine for another 5 billion years</p>
+            <p><b>• Mass:</b> 99.86% of the total mass of the Solar System</p>
+            """
+            self.lesson_content.setText(content)
+            self.btn_home.setText("Previous")
+            self.btn_action.setText("Finish")
+            self.sun_image.set_opacity(0.6)
+
+    def on_home_clicked(self):
+        """Handle home/previous button click"""
+        if self.current_lesson == 1:
+            # Go back to space view
+            if self.parent_window:
+                self.parent_window.show_space_view()
+        else:
+            # Go to previous lesson
+            self.current_lesson = 1
+            self.update_lesson_content()
+
+    def on_action_clicked(self):
+        """Handle next/finish button click"""
+        if self.current_lesson == 1:
+            # Go to lesson 2
+            self.current_lesson = 2
+            self.update_lesson_content()
+        else:
+            # Go to congratulations page
+            if self.parent_window:
+                self.parent_window.show_congratulations()
+
+    def reset_lesson(self):
+        """Reset to lesson 1"""
+        self.current_lesson = 1
+        self.update_lesson_content()
+
+
+class CongratulationsPage(QWidget):
+    """Congratulations page after completing lessons"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.parent_window = parent
+        self.init_ui()
+
+    def init_ui(self):
+        main_layout = QHBoxLayout()
+
+        # Left side - Sun image at 100% opacity
+        self.sun_image = OpacityImageLabel("sun.png", opacity=1.0)
+        self.sun_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.sun_image.setMinimumWidth(300)
+
+        # Right side - Congratulations message
+        right_layout = QVBoxLayout()
+        right_layout.setSpacing(30)
+
+        # Congratulations message
+        congrats_label = QLabel("🎉 Congratulations! 🎉")
+        congrats_label.setStyleSheet("font-size: 36px; font-weight: bold; color: #FFD700;")
+        congrats_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        message_label = QLabel(
+            "You've completed all lessons about the Sun!\n\nYou've unlocked the full brilliance of our star!")
+        message_label.setStyleSheet("font-size: 18px; color: white;")
+        message_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        message_label.setWordWrap(True)
+
+        # Buttons
+        button_layout = QHBoxLayout()
+
+        btn_home = QPushButton("Home")
+        btn_home.setMinimumSize(120, 40)
+        btn_home.setStyleSheet("""
+            QPushButton {
+                background-color: #4CAF50;
+                color: white;
+                font-size: 16px;
+                border-radius: 5px;
+            }
+            QPushButton:hover {
+                background-color: #45a049;
+            }
+        """)
+        btn_home.clicked.connect(self.on_home_clicked)
+
+        btn_previous = QPushButton("Previous")
+        btn_previous.setMinimumSize(120, 40)
+        btn_previous.setStyleSheet("""
+            QPushButton {
+                background-color: #2196F3;
+                color: white;
+                font-size: 16px;
+                border-radius: 5px;
+            }
+            QPushButton:hover {
+                background-color: #0b7dda;
+            }
+        """)
+        btn_previous.clicked.connect(self.on_previous_clicked)
+
+        button_layout.addWidget(btn_home)
+        button_layout.addStretch()
+        button_layout.addWidget(btn_previous)
+
+        # Add widgets to right layout
+        right_layout.addStretch()
+        right_layout.addWidget(congrats_label)
+        right_layout.addWidget(message_label)
+        right_layout.addStretch()
+        right_layout.addLayout(button_layout)
+
+        # Add both sides to main layout
+        main_layout.addWidget(self.sun_image, 1)
+        main_layout.addLayout(right_layout, 2)
+
+        self.setLayout(main_layout)
+        self.setStyleSheet("background-color: #1a1a2e; color: white;")
+
+    def on_home_clicked(self):
+        """Return to space view"""
+        if self.parent_window:
+            self.parent_window.show_space_view()
+
+    def on_previous_clicked(self):
+        """Return to lesson 2"""
+        if self.parent_window:
+            self.parent_window.show_sun_lesson()
+
+
+class AstronomyGame(QMainWindow):
+    """Main window for the astronomy game"""
+
+    def __init__(self):
+        super().__init__()
+        self.init_ui()
+
+    def init_ui(self):
+        self.setWindowTitle("Astronomy Lesson Game")
+        self.setGeometry(100, 100, 1000, 700)
+
+        # Create stacked widget to manage pages
+        self.stacked_widget = QStackedWidget()
+
+        # Create pages
+        self.space_view = SpaceViewPage(self)
+        self.sun_lesson = SunLessonPage(self)
+        self.congratulations = CongratulationsPage(self)
+
+        # Add pages to stacked widget
+        self.stacked_widget.addWidget(self.space_view)
+        self.stacked_widget.addWidget(self.sun_lesson)
+        self.stacked_widget.addWidget(self.congratulations)
+
+        self.setCentralWidget(self.stacked_widget)
+
+        # Start with space view
+        self.show_space_view()
+
+    def show_space_view(self):
+        """Show the main space view page"""
+        self.sun_lesson.reset_lesson()
+        self.stacked_widget.setCurrentWidget(self.space_view)
+
+    def show_sun_lesson(self):
+        """Show the sun lesson page"""
+        self.stacked_widget.setCurrentWidget(self.sun_lesson)
+
+    def show_congratulations(self):
+        """Show the congratulations page"""
+        self.stacked_widget.setCurrentWidget(self.congratulations)
+
+
+def main():
+    app = QApplication(sys.argv)
+    game = AstronomyGame()
+    game.show()
+    sys.exit(app.exec())
+
+
+if __name__ == '__main__':
+    main()
