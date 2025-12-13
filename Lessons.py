@@ -6,7 +6,7 @@ from PyQt6.QtGui import QPixmap, QPainter
 
 
 class ClickableImageLabel(QLabel):
-    """Custom QLabel that can have clickable regions"""
+    #Custom QLabel that can have clickable regions
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -14,19 +14,19 @@ class ClickableImageLabel(QLabel):
         self.circular_regions = []
 
     def add_clickable_region(self, rect, callback):
-        """Add a clickable rectangular region with a callback"""
+        #Add a clickable rectangular region with a callback
         self.clickable_regions.append((rect, callback))
 
     def add_circular_region(self, center_x, center_y, radius, callback):
-        """Add a clickable circular region with a callback"""
+        #Add a clickable circular region with a callback
         self.circular_regions.append((center_x, center_y, radius, callback))
 
     def mousePressEvent(self, event):
         pos = event.pos()
 
-        # Check circular regions first
+        #Check circular regions first
         for center_x, center_y, radius, callback in self.circular_regions:
-            # Calculate distance from center
+            #Calculate distance from center
             dx = pos.x() - center_x
             dy = pos.y() - center_y
             distance = (dx * dx + dy * dy) ** 0.5
@@ -34,7 +34,7 @@ class ClickableImageLabel(QLabel):
                 callback()
                 return
 
-        # Then check rectangular regions
+        #Check the rectangular regions
         for rect, callback in self.clickable_regions:
             if rect.contains(pos):
                 callback()
@@ -42,7 +42,7 @@ class ClickableImageLabel(QLabel):
 
 
 class OpacityImageLabel(QLabel):
-    """QLabel that displays an image with adjustable opacity"""
+    #QLabel that displays an image with adjustable opacity
 
     def __init__(self, image_path, opacity=1.0, parent=None):
         super().__init__(parent)
@@ -51,20 +51,20 @@ class OpacityImageLabel(QLabel):
         self.update_pixmap()
 
     def set_opacity(self, opacity):
-        """Set the opacity (0.0 to 1.0)"""
+        #Set the opacity (0.0 to 1.0)
         self.opacity = opacity
         self.update_pixmap()
 
     def update_pixmap(self):
-        """Update the displayed pixmap with current opacity"""
+        #Update the displayed pixmap with current opacity
         if self.original_pixmap.isNull():
             return
 
-        # Create a new pixmap with alpha channel
+        #Create a new pixmap with alpha channel
         result = QPixmap(self.original_pixmap.size())
         result.fill(Qt.GlobalColor.transparent)
 
-        # Paint the original pixmap with opacity
+        #Paint the original pixmap with opacity
         painter = QPainter(result)
         painter.setOpacity(self.opacity)
         painter.drawPixmap(0, 0, self.original_pixmap)
@@ -74,7 +74,7 @@ class OpacityImageLabel(QLabel):
 
 
 class SpaceViewPage(QWidget):
-    """Main page showing space with planets"""
+    #This will display the space page
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -98,25 +98,25 @@ class SpaceViewPage(QWidget):
             self.space_image.setPixmap(pixmap)
             self.space_image.setScaledContents(True)
 
-        # Add clickable regions for celestial objects
-        # Using circular regions for more accurate planet clicking
-        # Format: (center_x, center_y, radius, callback)
+        #Add clickable regions for planets
+        #Use circular regions for more accurate planet clicking
+        #Image formatting (center_x, center_y, radius, callback)
 
-        # Sun - circular region covering the entire sun body (without flames)
+        #Sun: circular region covering the entire sun body (without flames)
         self.space_image.add_circular_region(225, 325, 175, self.on_sun_clicked)
 
-        # Mercury - small circular region
+        #Mercury: small circular region
         self.space_image.add_circular_region(625, 415, 65, self.on_mercury_clicked)
 
-        # Venus - medium circular region
+        #Venus: medium circular region
         self.space_image.add_circular_region(870, 390, 80, self.on_venus_clicked)
 
-        # Earth - medium circular region
+        #Earth: medium circular region
         self.space_image.add_circular_region(1120, 400, 90, self.on_earth_clicked)
 
         layout.addWidget(self.space_image)
         self.setLayout(layout)
-
+    #Shows the lessons for each planet as they are clicked
     def on_sun_clicked(self):
         if self.parent_window:
             self.parent_window.show_lesson('sun')
@@ -135,7 +135,7 @@ class SpaceViewPage(QWidget):
 
 
 class LessonPage(QWidget):
-    """Generic lesson page for celestial bodies"""
+    #Generic lesson page for planets
 
     def __init__(self, celestial_body, parent=None):
         super().__init__(parent)
@@ -146,7 +146,7 @@ class LessonPage(QWidget):
         self.init_ui()
 
     def get_lesson_data(self):
-        """Return lesson data for each celestial body"""
+        #Return lesson data for each planet
         data = {
             'sun': {
                 'image': 'sun.png',
@@ -236,7 +236,7 @@ class LessonPage(QWidget):
         main_layout = QHBoxLayout()
         main_layout.setContentsMargins(0, 0, 0, 0)
 
-        # Left side - Celestial body image with opacity
+        # Left side - Planet image with opacity
         self.body_image = OpacityImageLabel(self.lesson_data['image'], opacity=0.3)
         self.body_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.body_image.setMinimumWidth(300)
@@ -307,30 +307,30 @@ class LessonPage(QWidget):
         button_layout.addStretch()
         button_layout.addWidget(self.btn_action)
 
-        # Add widgets to content container
+        #Add widgets to content container
         content_layout.addWidget(self.lesson_title)
         content_layout.addWidget(self.lesson_content)
         content_layout.addLayout(button_layout)
         content_container.setLayout(content_layout)
 
-        # Add content container to right layout
+        #Add content container to right layout
         right_layout.addWidget(content_container)
         right_layout.addStretch(1)
 
         right_widget.setLayout(right_layout)
 
-        # Add both sides to main layout
+        #Add both sides to main layout
         main_layout.addWidget(self.body_image, 1)
         main_layout.addWidget(right_widget, 2)
 
         self.setLayout(main_layout)
         self.setStyleSheet("background-color: #1a1a2e; color: white;")
 
-        # Now update lesson content after all widgets are created
+        #Update lesson content after all widgets are created
         self.update_lesson_content()
 
     def update_lesson_content(self):
-        """Update lesson content based on current lesson"""
+        #Update lesson content based on current lesson
         if self.current_lesson == 1:
             self.lesson_title.setText(self.lesson_data['lesson1_title'])
             self.lesson_content.setText(self.lesson_data['lesson1_content'])
@@ -346,35 +346,35 @@ class LessonPage(QWidget):
             self.body_image.set_opacity(0.6)
 
     def on_home_clicked(self):
-        """Handle home/previous button click"""
+        #Handle home/previous button click
         if self.current_lesson == 1:
-            # Go back to space view
+            #Go back to space view
             if self.parent_window:
                 self.parent_window.show_space_view()
         else:
-            # Go to previous lesson
+            #Go to previous lesson
             self.current_lesson = 1
             self.update_lesson_content()
 
     def on_action_clicked(self):
-        """Handle next/finish button click"""
+        #Handle next/finish button click
         if self.current_lesson == 1:
-            # Go to lesson 2
+            #Go to lesson 2
             self.current_lesson = 2
             self.update_lesson_content()
         else:
-            # Go to congratulations page
+            #Go to congratulations page
             if self.parent_window:
                 self.parent_window.show_congratulations(self.celestial_body)
 
     def reset_lesson(self):
-        """Reset to lesson 1"""
+        #Reset to lesson 1
         self.current_lesson = 1
         self.update_lesson_content()
 
 
 class CongratulationsPage(QWidget):
-    """Congratulations page after completing lessons"""
+    #Congratulations page after completing lessons
 
     def __init__(self, celestial_body, parent=None):
         super().__init__(parent)
@@ -384,7 +384,7 @@ class CongratulationsPage(QWidget):
         self.init_ui()
 
     def get_lesson_data(self):
-        """Return data for each celestial body"""
+        #Return data for each Planet
         data = {
             'sun': {'image': 'sun.png', 'name': 'Sun', 'color': '#FDB813'},
             'mercury': {'image': 'mercury.png', 'name': 'Mercury', 'color': '#8C7853'},
@@ -397,19 +397,19 @@ class CongratulationsPage(QWidget):
         main_layout = QHBoxLayout()
         main_layout.setContentsMargins(0, 0, 0, 0)
 
-        # Left side - Body image at 100% opacity
+        #Left side - Body image at 100% opacity
         self.body_image = OpacityImageLabel(self.lesson_data['image'], opacity=1.0)
         self.body_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.body_image.setMinimumWidth(300)
 
-        # Right side - Congratulations message
+        #Right side - Congratulations message
         right_widget = QWidget()
         right_layout = QVBoxLayout()
 
-        # Add stretch to center content
+        #Added stretch to center content
         right_layout.addStretch(1)
 
-        # Create content container with semi-transparent background
+        #Create content container with semi-transparent background
         content_container = QWidget()
         content_container.setStyleSheet("""
             QWidget {
@@ -421,14 +421,14 @@ class CongratulationsPage(QWidget):
         content_layout = QVBoxLayout()
         content_layout.setSpacing(30)
 
-        # Congratulations message
+        #Congratulations message
         congrats_label = QLabel("🎉 Congratulations! 🎉")
         congrats_label.setStyleSheet(
             f"font-size: 36px; font-weight: bold; color: {self.lesson_data['color']}; background: transparent;")
         congrats_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         message_label = QLabel(
-            f"You've completed all lessons about {self.lesson_data['name']}!\n\nYou've unlocked the full brilliance of this celestial body!")
+            f"You've completed all lessons about {self.lesson_data['name']}!\n\nYou've unlocked the full brilliance of this planet!")
         message_label.setStyleSheet("font-size: 18px; color: white; background: transparent;")
         message_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         message_label.setWordWrap(True)
@@ -470,19 +470,19 @@ class CongratulationsPage(QWidget):
         button_layout.addStretch()
         button_layout.addWidget(btn_previous)
 
-        # Add widgets to content container
+        #Add widgets to content container
         content_layout.addWidget(congrats_label)
         content_layout.addWidget(message_label)
         content_layout.addLayout(button_layout)
         content_container.setLayout(content_layout)
 
-        # Add content container to right layout
+        #Add content container to right layout
         right_layout.addWidget(content_container)
         right_layout.addStretch(1)
 
         right_widget.setLayout(right_layout)
 
-        # Add both sides to main layout
+        #Add both sides to main layout
         main_layout.addWidget(self.body_image, 1)
         main_layout.addWidget(right_widget, 2)
 
@@ -490,18 +490,18 @@ class CongratulationsPage(QWidget):
         self.setStyleSheet("background-color: #1a1a2e; color: white;")
 
     def on_home_clicked(self):
-        """Return to space view"""
+        #Return to space view
         if self.parent_window:
             self.parent_window.show_space_view()
 
     def on_previous_clicked(self):
-        """Return to lesson 2"""
+        #Return to lesson 2
         if self.parent_window:
             self.parent_window.show_lesson(self.celestial_body)
 
 
 class AstronomyGame(QMainWindow):
-    """Main window for the astronomy game"""
+    #Main window for the astronomy game
 
     def __init__(self):
         super().__init__()
@@ -511,18 +511,18 @@ class AstronomyGame(QMainWindow):
         self.setWindowTitle("Astronomy Lesson Game")
         self.setGeometry(100, 100, 1000, 700)
 
-        # Create stacked widget to manage pages
+        #Create stacked widget to manage pages
         self.stacked_widget = QStackedWidget()
 
-        # Create space view
+        #Create space view
         self.space_view = SpaceViewPage(self)
         self.stacked_widget.addWidget(self.space_view)
 
-        # Dictionary to store lesson and congratulations pages
+        #Dictionary to store lesson and congratulations pages
         self.lesson_pages = {}
         self.congrats_pages = {}
 
-        # Create pages for each celestial body
+        # Create pages for each Planet
         for body in ['sun', 'mercury', 'venus', 'earth']:
             lesson_page = LessonPage(body, self)
             congrats_page = CongratulationsPage(body, self)
@@ -539,19 +539,19 @@ class AstronomyGame(QMainWindow):
         self.show_space_view()
 
     def show_space_view(self):
-        """Show the main space view page"""
-        # Reset all lessons when returning to space view
+        #Show the main space view page
+        #Reset all lessons when returning to space view
         for lesson_page in self.lesson_pages.values():
             lesson_page.reset_lesson()
         self.stacked_widget.setCurrentWidget(self.space_view)
 
     def show_lesson(self, celestial_body):
-        """Show the lesson page for a specific celestial body"""
+        #Show the lesson page for a specific planet
         if celestial_body in self.lesson_pages:
             self.stacked_widget.setCurrentWidget(self.lesson_pages[celestial_body])
 
     def show_congratulations(self, celestial_body):
-        """Show the congratulations page for a specific celestial body"""
+        #Show the congratulations page for a specific planet
         if celestial_body in self.congrats_pages:
             self.stacked_widget.setCurrentWidget(self.congrats_pages[celestial_body])
 
